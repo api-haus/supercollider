@@ -33,7 +33,7 @@ if(AUDIOAPI STREQUAL "default")
 	endif(APPLE)
 endif()
 
-if(NOT AUDIOAPI MATCHES "^(jack|coreaudio|portaudio|bela)$")
+if(NOT AUDIOAPI MATCHES "^(jack|coreaudio|portaudio|bela|callback)$")
 	message(FATAL_ERROR "Unrecognised audio API: ${AUDIOAPI}")
 endif()
 
@@ -147,6 +147,11 @@ elseif (AUDIOAPI STREQUAL bela)
     list(APPEND scsynth_sources SC_Bela.cpp)
     add_definitions("-DSC_AUDIO_API=SC_AUDIO_API_BELA" "-DSC_BELA" ${XENOMAI_DEFINITIONS} ${BELA_DEFINITIONS})
     include_directories(${XENOMAI_INCLUDE_DIRS} ${BELA_INCLUDE_DIRS})
+elseif (AUDIOAPI STREQUAL callback)
+    # Callback audio driver for Unity/embedding - no hardware audio, pull-based
+    list(APPEND scsynth_sources SC_Unity.cpp)
+    add_definitions("-DSC_AUDIO_API=SC_AUDIO_API_CALLBACK")
+    message(STATUS "Using callback audio driver (SC_Unity.cpp) for embedded/Unity integration")
 endif()
 
 set (FINAL_BUILD 0) # disable final build for scsynth
@@ -185,7 +190,7 @@ if(NOVA_SIMD)
 	target_compile_definitions(libscsynth PUBLIC NOVA_SIMD)
 endif()
 
-if(SNDFILE_FOUND)
+if(SNDFILE_FOUND AND NOT NO_LIBSNDFILE)
 	if(SNDFILE_HAS_VORBIS)
 		target_compile_definitions(libscsynth PUBLIC SNDFILE_HAS_VORBIS)
 	endif()
@@ -199,7 +204,7 @@ if(SNDFILE_FOUND)
 	target_include_directories(libscsynth PUBLIC ${SNDFILE_INCLUDE_DIR})
 elseif(NOT NO_LIBSNDFILE)
 	message(SEND_ERROR "Cannot find libsndfile")
-endif(SNDFILE_FOUND)
+endif(SNDFILE_FOUND AND NOT NO_LIBSNDFILE)
 
 if(UNIX AND NOT APPLE)
 	target_compile_definitions(libscsynth PUBLIC "SC_PLUGIN_DIR=\"${LINUX_SC_PLUGIN_DIR}\"")
@@ -228,6 +233,7 @@ elseif(AUDIOAPI STREQUAL bela)
 elseif(AUDIOAPI STREQUAL coreaudio)
 	target_link_libraries(libscsynth "-framework CoreAudio")
 endif()
+# Note: callback API has no additional library dependencies
 
 
 if (WIN32)
@@ -245,7 +251,7 @@ if (LIBSCSYNTH)
 	set_property(TARGET libscsynth PROPERTY SOVERSION   1)
 endif()
 
-if (FFTW3F_FOUND)
+if(FFTW3F_FOUND AND NOT FFT_GREEN)
 	target_include_directories(libscsynth PUBLIC ${FFTW3F_INCLUDE_DIR})
 	target_link_libraries(libscsynth ${FFTW3F_LIBRARY})
 endif()
@@ -306,21 +312,21 @@ elseif(WIN32)
       set_target_properties(scsynth libscsynth PROPERTIES RUNTIME_OUTPUT_DIRECTORY "$<CONFIG>")
     endif(NOT MSVC)
 
-    if(FFTW3F_FOUND)
+    if(FFTW3F_FOUND AND NOT FFT_GREEN)
       file(GLOB FFTW3F_DLL "${FFTW3F_LIBRARY_DIR}/*fftw3f*.dll")
       add_custom_command(TARGET scsynth
         POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${FFTW3F_DLL}" $<TARGET_FILE_DIR:scsynth>
       )
-    endif(FFTW3F_FOUND)
+    endif(FFTW3F_FOUND AND NOT FFT_GREEN)
 
-    if(SNDFILE_FOUND)
+    if(SNDFILE_FOUND AND NOT NO_LIBSNDFILE)
       file(GLOB SNDFILE_DLL "${SNDFILE_LIBRARY_DIR}/*sndfile*.dll")
       add_custom_command(TARGET scsynth
         POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${SNDFILE_DLL}" $<TARGET_FILE_DIR:scsynth>
       )
-    endif(SNDFILE_FOUND)
+    endif(SNDFILE_FOUND AND NOT NO_LIBSNDFILE)
 
     add_custom_command(TARGET scsynth
       POST_BUILD

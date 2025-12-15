@@ -1,4 +1,4 @@
-if(NOT NO_LIBSNDFILE)
+﻿if(NOT NO_LIBSNDFILE)
 	find_package(Sndfile)
 else()
 	add_definitions("-DNO_LIBSNDFILE")
@@ -264,10 +264,8 @@ endforeach()
 
 
 if(NOVA_SIMD)
-	foreach(plugin ${plugins} ${supernova_plugins})
-		target_include_directories(${plugin} PUBLIC ${CMAKE_SOURCE_DIR}/external_libraries/nova-simd)
-		target_compile_definitions(${plugin} PUBLIC NOVA_SIMD)
-	endforeach()
+	# Delta build pipeline: skip copying plugins into scsynth/sclang build dirs.
+	# This avoids building scsynth/sclang when only building UGen plugins.
 endif()
 
 foreach(plugin ${supernova_plugins})
@@ -305,24 +303,11 @@ if (APPLE)
 endif()
 
 if (WIN32)
-	foreach(plugin ${plugins} ${supernova_plugins})
-		add_custom_command(TARGET ${plugin}
-			POST_BUILD
-			COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:scsynth>/plugins
-			COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:${plugin}> $<TARGET_FILE_DIR:scsynth>/plugins
-			COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:sclang>/plugins
-			COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:${plugin}> $<TARGET_FILE_DIR:sclang>/plugins
-		)
-	endforeach()
-
+	# Delta build pipeline: skip copying plugins into scsynth/sclang build dirs.
+	# This avoids building scsynth/sclang when only building UGen plugins.
 	if(SC_IDE)
-		foreach(plugin ${plugins} ${supernova_plugins})
-			add_custom_command(TARGET ${plugin}
-				POST_BUILD
-				COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:SuperCollider>/plugins
-				COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:${plugin}> $<TARGET_FILE_DIR:SuperCollider>/plugins
-			)
-		endforeach()
+	# Delta build pipeline: skip copying plugins into scsynth/sclang build dirs.
+	# This avoids building scsynth/sclang when only building UGen plugins.
 	endif(SC_IDE)
 
 	if(SUPERNOVA)
@@ -342,11 +327,8 @@ if (WIN32)
 
 elseif(APPLE)
 	if(scappauxresourcesdir)
-		foreach(plugin ${plugins} ${supernova_plugins})
-			add_custom_command(TARGET ${plugin} POST_BUILD
-				COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_INSTALL_PREFIX}/${scappauxresourcesdir}/plugins
-				COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:${plugin}> ${CMAKE_INSTALL_PREFIX}/${scappauxresourcesdir}/plugins)
-		endforeach()
+	# Delta build pipeline: skip copying plugins into scsynth/sclang build dirs.
+	# This avoids building scsynth/sclang when only building UGen plugins.
 	endif()
 
 else()
@@ -359,3 +341,4 @@ set_property(TARGET ${plugins} ${supernova_plugins} PROPERTY FOLDER UnitGenerato
 
 set(plugins "${plugins}" PARENT_SCOPE)
 set(supernova_plugins "${supernova_plugins}" PARENT_SCOPE)
+

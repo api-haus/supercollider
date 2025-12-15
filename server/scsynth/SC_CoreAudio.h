@@ -35,6 +35,7 @@
 #define SC_AUDIO_API_AUDIOUNITS 4
 #define SC_AUDIO_API_COREAUDIOIPHONE 5
 #define SC_AUDIO_API_BELA 6
+#define SC_AUDIO_API_CALLBACK 7  // Unity callback mode - no hardware audio, pull-based
 
 #ifdef SC_IPHONE
 #    define SC_AUDIO_API SC_AUDIO_API_COREAUDIOIPHONE

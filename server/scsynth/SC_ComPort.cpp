@@ -522,7 +522,7 @@ SCSYNTH_DLLEXPORT_C bool World_SendPacketWithContext(World* inWorld, int inSize,
         OSC_Packet* packet = (OSC_Packet*)malloc(sizeof(OSC_Packet));
 
         packet->mReplyAddr.mAddress = boost::asio::ip::address();
-        packet->mReplyAddr.mReplyFunc = inFunc;
+        packet->mReplyAddr.mReplyFunc = inFunc ? inFunc : null_reply_func;
         packet->mReplyAddr.mReplyData = inContext;
         packet->mReplyAddr.mSocket = 0;
         packet->mReplyAddr.mProtocol = kUDP;
